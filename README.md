@@ -44,6 +44,10 @@ Let's create a Python Virtual Environment.
 export AWS_DEFAULT_REGION=$(TOKEN=`curl -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600"` \
 && curl -H "X-aws-ec2-metadata-token: $TOKEN" -v http://169.254.169.254/latest/meta-data/placement/region)
 
+echo "AWS_DEFAULT_REGION is $AWS_DEFAULT_REGION"
+
+# Note: if AWS_DEFAULT_REGION is empty , then set it manually.
+
 python3 -m venv env
 source env/bin/activate
 
@@ -53,7 +57,9 @@ pip3 install -r requirements.txt
 
 Run the `ec2-topology.py` Python script that will create the `topology.conf` file at `/opt/slurm/etc/`.
 ```bash
-python3 ec2-topology.py --cluster_name [CLUSTER_NAME] --instance_type [INSTANCE_TYPE]
+export CLUSTER_NAME="my-cluster-name"
+export INSTANCE_TYPE="p5en.48xlarge"
+python3 ec2-topology.py --cluster_name $CLUSTER_NAME --instance_type $INSTANCE_TYPE
 ```
 
 Exit the Python Virtual Environment.
@@ -101,7 +107,7 @@ pip3 install -r requirements.txt
 To get an visual output (.png) format of your current clusters topology, run the following command:
 
 ```bash
-python generate-topology-chart.py --cluster_name [CLUSTER_NAME] --instance_type [INSTANCE_TYPE]
+python generate-topology-chart.py --cluster_name $CLUSTER_NAME --instance_type $INSTANCE_TYPE
 ```
  *Note, this is a "point-in-time" snapshot of current cluster topology. If new instancs are added, or instances are replaced, then topology chart will need to be re-run.* 
 

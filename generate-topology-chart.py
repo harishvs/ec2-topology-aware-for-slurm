@@ -2,6 +2,8 @@ import boto3
 import graphviz
 import argparse
 import logging
+import os
+import requests
 from collections import defaultdict
 from datetime import datetime
 
@@ -31,7 +33,7 @@ def get_cluster_instances(cluster_name, instance_type):
 
 def get_topology(instance_ids):
     """Get network topology for the specified instances"""
-    client = boto3.client('ec2')
+    client = boto3.client('ec2', "ap-northeast-1")
     topology = []
     
     # Process instance IDs in batches of 100
@@ -54,6 +56,21 @@ def get_topology(instance_ids):
     
 def create_visualization(topology, cluster_name, output_file='network_topology'):
     """Create a visual representation of the network topology"""
+    # Try to find graphviz executable
+    import shutil
+    dot_path = shutil.which('dot')
+    if not dot_path:
+        # Try common locations
+        common_paths = ['/usr/bin/dot', '/usr/local/bin/dot', '/opt/homebrew/bin/dot']
+        for path in common_paths:
+            if os.path.exists(path):
+                dot_path = path
+                break
+    
+    if dot_path:
+        # Set the path for graphviz
+        os.environ['PATH'] = os.path.dirname(dot_path) + ':' + os.environ.get('PATH', '')
+    
     dot = graphviz.Digraph(comment='Network Topology')
     dot.attr(rankdir='TB')  # Top to bottom layout
 
@@ -108,8 +125,13 @@ def create_visualization(topology, cluster_name, output_file='network_topology')
                     dot.edge(network_path[-1], instance_id)
 
     # Generate the visualization
-    dot.render(output_file, format='png', cleanup=True)
-    logger.info(f'Visualization saved as {output_file}.png')
+    try:
+        dot.render(output_file, format='png', cleanup=True)
+        logger.info(f'Visualization saved as {output_file}.png')
+    except Exception as e:
+        logger.warning(f'Could not generate PNG: {e}')
+        # Fallback to text representation
+        create_text_topology(topology, cluster_name, f'{output_file}.txt')
 
 
 
